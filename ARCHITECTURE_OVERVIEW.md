@@ -450,6 +450,12 @@ sequenceDiagram
 - `BACKUP_URL`: `http://huly.local:4039/api/backup`
 - `AI_BOT_URL`: `http://huly.local:4010`
 
+### AI Configuration (ai-bot / translate services)
+- `OPENAI_BASE_URL`: Custom OpenAI-compatible endpoint (empty = official `api.openai.com`); read by `services/ai-bot/pod-ai-bot/src/config.ts` and `services/translate/src/config.ts` and forwarded to the OpenAI SDK's `baseURL`
+- `OPENAI_API_KEY`: API key for the endpoint; a placeholder is enough for endpoints that do not validate it
+- `OPENAI_MODEL`: Chat model (default `gpt-4o-mini`)
+- `OPENAI_TRANSLATE_MODEL` / `OPENAI_SUMMARY_MODEL`: Per-task model overrides for the translate/summary pipelines (default `gpt-4o-mini`)
+
 ### Frontend Configuration
 - `FILES_URL`: `http://huly.local:4030/blob/:workspace/:blobId/:filename` - File download URL pattern
 - `FRONT_URL`: `http://huly.local:8087` - Frontend base URL
