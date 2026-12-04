@@ -84,7 +84,9 @@
 
     archivingContexts = archivingContexts.add(contextId)
     try {
-      const nextContextId = displayData[listSelection + 1]?.[0] ?? displayData[listSelection - 1]?.[0]
+      const nextEntry = displayData[listSelection + 1] ?? displayData[listSelection - 1]
+      const nextContextId = nextEntry?.[0]
+      const nextNotification = nextEntry?.[1]?.[0]
       const nextContext = $contextByIdStore.get(nextContextId)
 
       if (archived) {
@@ -98,7 +100,7 @@
       displayData = displayData.filter(([id]) => id !== contextId)
 
       if (selectedContext === contextId || selectedContext === undefined) {
-        dispatch('click', { context: nextContext })
+        dispatch('click', { context: nextContext, notification: nextNotification })
       }
     } catch (e) {}
 
@@ -136,10 +138,12 @@
     if (key.code === 'Enter') {
       key.preventDefault()
       key.stopPropagation()
-      const contextId = displayData[listSelection]?.[0]
+      const entry = displayData[listSelection]
+      const contextId = entry?.[0]
+      const notification = entry?.[1]?.[0]
       const context = $contextByIdStore.get(contextId)
 
-      dispatch('click', { context })
+      dispatch('click', { context, notification })
     }
   }
 
