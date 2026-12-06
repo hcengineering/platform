@@ -384,7 +384,7 @@ export async function fixCommentDoubleIdCreate (workspaceId: WorkspaceUuid, tran
             c.objectId = generateId()
             doc._id = c.objectId as Ref<ChatMessage>
             await connection.upload(DOMAIN_TX, [c])
-            // Also we need to create snapsot
+            // Also we need to create snapshot
             await connection.upload(DOMAIN_ACTIVITY, [doc])
           }
         }
@@ -1169,7 +1169,7 @@ export async function removeDuplicateIds (
 //   const h = client.getHierarchy()
 //   const txop = new TxOperations(client, core.account.System)
 //   try {
-//     // chech the doc exists
+//     // check the doc exists
 //     const doc = await client.findOne(docRef._class, { _id: docRef._id })
 //     if (doc === undefined) return
 //     const domain = h.getDomain(doc._class)

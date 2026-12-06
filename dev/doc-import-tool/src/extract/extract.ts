@@ -65,7 +65,7 @@ export async function extract (contents: string, spec: FileSpec, headerRoot?: An
   const doc = parseDocument(contents)
 
   // We do not support headers > 3 so
-  // Traverse all Document's childrent and replace all h4-h6 with paragraphs
+  // Traverse all Document's children and replace all h4-h6 with paragraphs
   findAll((n) => ['h4', 'h5', 'h6'].includes(n.tagName), doc.childNodes).forEach((node) => {
     node.name = 'p'
   })
