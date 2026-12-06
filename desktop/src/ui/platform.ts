@@ -570,7 +570,7 @@ export async function configurePlatform (onWorkbenchConnect?: () => Promise<void
     // — Navigator closes in unpredictable way
     // — Many sections of the have have no default central content so without
     // navigator is looks like something is broken
-    // Should consifer if we want to fix this
+    // Should consider if we want to fix this
     // setMetadata(workbench.metadata.NavigationExpandedDefault, false)
     navigate({
       path: config.INITIAL_URL.split('/')

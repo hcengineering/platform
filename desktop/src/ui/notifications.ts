@@ -132,7 +132,7 @@ export function configureNotifications (): void {
   let preferences = defaultNotificationPreference
   let prevUnViewdNotificationsCount = 0
 
-  // For now we want to track all notifications which happends after the launch
+  // For now we want to track all notifications which happens after the launch
   // because we generate them on a client
   let initTimestamp = 0
   const notificationHistory = new Map<string, number>()

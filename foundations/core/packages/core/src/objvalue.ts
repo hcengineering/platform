@@ -13,7 +13,7 @@ export function getObjectValue (key: string, doc: Doc): any {
   }
   key = key.split('\\$').join('$')
   const dots = key.split('.')
-  // Replace escapting, since memdb is not escape keys
+  // Replace escaping, since memdb is not escape keys
 
   // We have dots, so iterate in depth
   let pos = 0
@@ -40,7 +40,7 @@ export function setObjectValue (key: string, doc: Doc, newValue: any): void {
   }
   key = key.split('\\$').join('$')
   let dots = key.split('.')
-  // Replace escapting, since memdb is not escape keys
+  // Replace escaping, since memdb is not escape keys
 
   const last = dots[dots.length - 1]
   dots = dots.slice(0, -1)
