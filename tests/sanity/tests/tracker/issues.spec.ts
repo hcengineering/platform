@@ -171,6 +171,8 @@ test.describe('Tracker issue tests', () => {
     }
     await prepareNewIssueWithOpenStep(page, moveIssue)
     await issuesDetailsPage.moreActionOnIssue('Move to project')
+    await expect(issuesDetailsPage.buttonSpaceSelectorMoveIssuesModal()).toHaveText('Select project')
+    await expect(issuesDetailsPage.buttonMoveIssuesModal()).toBeDisabled()
     await issuesDetailsPage.fillMoveIssuesModal(secondProjectName, true)
     await trackerNavigationMenuPage.openIssuesForProject(secondProjectName)
     await issuesPage.openIssueByName(moveIssue.title)
