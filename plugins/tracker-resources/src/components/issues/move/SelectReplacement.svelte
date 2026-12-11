@@ -26,6 +26,7 @@
   export let targetProject: Project
   export let issues: Issue[]
   export let components: Component[] = []
+  export let missingComponents: Component[]
   export let componentToUpdate: Record<Ref<Component>, ComponentToUpdate | undefined>
 
   $: if (targetProject !== undefined) {
@@ -50,16 +51,6 @@
       }
     }
   }
-
-  $: missingComponents = (
-    issues
-      .filter((it) => it.component != null)
-      .map((it) => components.find((cit) => cit._id === it.component)) as Component[]
-  ).filter((it, idx, arr) => {
-    const targetComponent = components.find((it2) => it2.space === targetProject._id && it2.label === it.label)
-
-    return targetComponent === undefined && arr.indexOf(it) === idx
-  })
 </script>
 
 {#if issues[0]?.space !== targetProject._id && missingComponents.length > 0}

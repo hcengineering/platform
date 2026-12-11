@@ -29,6 +29,7 @@
   import TitlePresenter from './TitlePresenter.svelte'
   import ComponentMovePresenter from './move/ComponentMovePresenter.svelte'
   import SelectReplacement from './move/SelectReplacement.svelte'
+  import { getMissingComponents } from './move/missing-components'
 
   export let selected: Issue | Issue[]
   $: docs = Array.isArray(selected) ? selected : [selected]
@@ -122,10 +123,12 @@
     })
   }
 
-  $: if (keepOriginalAttribytes) {
-    setOriginalAttributes()
-  } else if (targetProject !== undefined) {
-    setReplacementAttributres(targetProject)
+  $: if (!processing) {
+    if (keepOriginalAttribytes) {
+      setOriginalAttributes(toMove)
+    } else if (targetProject !== undefined) {
+      setReplacementAttributres(targetProject, toMove, components, milestones)
+    }
   }
 
   const componentQuery = createQuery()
@@ -142,10 +145,16 @@
 
   let keepOriginalAttribytes: boolean = false
   let showManageAttributes: boolean = false
-  $: isManageAttributesAvailable = issueToUpdate.size > 0 && docs[0]?.space !== targetProject?._id
+  $: isMoveAvailable = targetProject !== undefined && docs[0]?.space !== targetProject._id
+  $: missingComponents = getMissingComponents(toMove, components, targetProject?._id)
+  $: issuesWithReplacements = toMove.filter(
+    (issue) => issue.space !== targetProject?._id && missingComponents.some((it) => it._id === issue.component)
+  )
+  $: isManageAttributesAvailable = isMoveAvailable && issuesWithReplacements.length > 0
+  $: if (!isManageAttributesAvailable) showManageAttributes = false
 
-  function setOriginalAttributes () {
-    for (const issue of toMove) {
+  function setOriginalAttributes (issues: Issue[]) {
+    for (const issue of issues) {
       const upd = issueToUpdate.get(issue._id) ?? {}
       upd.createComponent = false
       upd.useComponent = false
@@ -155,7 +164,7 @@
       componentToUpdate[component as Ref<Component>] = { ref: component as Ref<Component>, create: true }
     }
 
-    for (const issue of toMove) {
+    for (const issue of issues) {
       let upd = issueToUpdate.get(issue._id) ?? {}
 
       if (issue.component !== undefined && issue.component !== null) {
@@ -168,38 +177,45 @@
     }
   }
 
-  function setReplacementAttributres (currentSpace: Project) {
-    for (const issue of toMove) {
+  function setReplacementAttributres (
+    currentSpace: Project,
+    issues: Issue[],
+    availableComponents: Component[],
+    availableMilestones: Milestone[]
+  ) {
+    for (const issue of issues) {
       const upd = issueToUpdate.get(issue._id) ?? {}
 
       if (issue.component !== undefined) {
-        const cur = components.find((it) => it._id === issue.component)
+        const cur = availableComponents.find((it) => it._id === issue.component)
 
         if (cur !== undefined) {
           if (
             upd.component !== undefined &&
-            components.find((it) => it._id === upd.component)?.space !== currentSpace._id
+            availableComponents.find((it) => it._id === upd.component)?.space !== currentSpace._id
           ) {
             upd.component = undefined
           }
           if (upd.component === undefined) {
-            upd.component = components.find((it) => it.space === currentSpace?._id && it.label === cur.label)?._id
+            upd.component = availableComponents.find(
+              (it) => it.space === currentSpace?._id && it.label === cur.label
+            )?._id
           }
         }
       }
 
       if (issue.milestone != null) {
-        const currentMilestone = milestones.find((it) => it._id === issue.milestone)
+        const currentMilestone = availableMilestones.find((it) => it._id === issue.milestone)
         if (currentMilestone !== undefined) {
           if (upd.milestone === undefined) {
-            upd.milestone = milestones.find(
+            upd.milestone = availableMilestones.find(
               (it) => it.space === currentSpace?._id && it.label === currentMilestone.label
             )?._id
           }
         }
       }
 
-      if (issue.attachedTo !== tracker.ids.NoParent && toMove.find((it) => it._id === issue.attachedTo) === undefined) {
+      if (issue.attachedTo !== tracker.ids.NoParent && issues.find((it) => it._id === issue.attachedTo) === undefined) {
         upd.attachedTo = tracker.ids.NoParent
         upd.attachedToClass = tracker.class.Issue
       }
@@ -226,8 +242,8 @@
   hideContent={showManageAttributes}
   hideAttachments
   numberOfBlocks={showManageAttributes
-    ? toMove.length
-    : targetProject !== undefined && !keepOriginalAttribytes && docs[0]?.space !== targetProject?._id
+    ? issuesWithReplacements.length
+    : isMoveAvailable && !keepOriginalAttribytes && missingComponents.length > 0
       ? 1
       : 0}
   on:changeContent
@@ -284,28 +300,20 @@
   <svelte:fragment slot="blocks" let:block>
     {#if !showManageAttributes}
       {#if targetProject !== undefined && !keepOriginalAttribytes}
-        <SelectReplacement {components} {targetProject} issues={toMove} bind:componentToUpdate />
+        <SelectReplacement {components} {targetProject} {missingComponents} issues={toMove} bind:componentToUpdate />
       {/if}
-    {:else if toMove.length > 0 && targetProject}
-      {@const issue = toMove[block]}
+    {:else if targetProject}
+      {@const issue = issuesWithReplacements[block]}
       {@const upd = issueToUpdate.get(issue._id) ?? {}}
-      {@const originalComponent = components.find((it) => it._id === issue.component)}
-      {@const targetComponent = components.find(
-        (it) => it.space === targetProject?._id && it.label === originalComponent?.label
-      )}
       {#key keepOriginalAttribytes}
-        {#if issue.space !== targetProject._id && upd.component !== undefined}
-          <div class="flex-row-center min-h-9 gap-1-5 content-color">
-            <PriorityEditor value={issue} isEditable={false} kind={'list'} size={'small'} shouldShowLabel={false} />
-            <IssuePresenter value={issue} disabled kind={'list'} />
-            <TitlePresenter disabled value={issue} showParent={false} maxWidth={'7.5rem'} />
-          </div>
-          {#if targetComponent === undefined}
-            {#key upd.component}
-              <ComponentMovePresenter {issue} bind:issueToUpdate {targetProject} {components} />
-            {/key}
-          {/if}
-        {/if}
+        <div class="flex-row-center min-h-9 gap-1-5 content-color">
+          <PriorityEditor value={issue} isEditable={false} kind={'list'} size={'small'} shouldShowLabel={false} />
+          <IssuePresenter value={issue} disabled kind={'list'} />
+          <TitlePresenter disabled value={issue} showParent={false} maxWidth={'7.5rem'} />
+        </div>
+        {#key upd.component}
+          <ComponentMovePresenter {issue} bind:issueToUpdate {targetProject} {components} />
+        {/key}
       {/key}
     {/if}
   </svelte:fragment>
@@ -319,7 +327,7 @@
       }}
     >
       <Toggle
-        disabled={!isManageAttributesAvailable}
+        disabled={!isMoveAvailable}
         on:change={() => {
           keepOriginalAttribytes = !keepOriginalAttribytes
           if (!keepOriginalAttribytes) {
