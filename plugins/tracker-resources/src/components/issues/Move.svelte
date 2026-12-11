@@ -29,6 +29,7 @@
   import TitlePresenter from './TitlePresenter.svelte'
   import ComponentMovePresenter from './move/ComponentMovePresenter.svelte'
   import SelectReplacement from './move/SelectReplacement.svelte'
+  import { prepareMoveComponents } from './move/copy-component'
 
   export let selected: Issue | Issue[]
   $: docs = Array.isArray(selected) ? selected : [selected]
@@ -50,51 +51,20 @@
 
   let processing = false
 
-  async function createMissingComponent (c: Ref<Component>): Promise<void> {
-    const cur = $componentStore.get(c)
-    const components = $componentStore.filter((it) => it.space === targetProject?._id)
-    if (
-      cur === undefined ||
-      targetProject === undefined ||
-      components.find((c) => c.label === cur.label) !== undefined
-    ) {
-      return
-    }
-    await client.createDoc(cur._class, targetProject._id, {
-      label: cur.label,
-      attachments: 0,
-      description: cur.description,
-      comments: 0,
-      lead: cur.lead
-    })
-  }
-
   const moveAll = async () => {
-    if (targetProject === undefined) {
-      return
-    }
+    if (targetProject === undefined) return
+    const destination = targetProject
     processing = true
-    for (const issue of toMove) {
-      const upd = issueToUpdate.get(issue._id) ?? {}
-
-      if (issue.component !== undefined && issue.component !== null) {
-        if (!upd.useComponent) {
-          const newComponent = componentToUpdate[issue.component]
-          if (newComponent !== undefined) {
-            if (newComponent.create) {
-              await createMissingComponent(newComponent.ref)
-            }
-            upd.component = newComponent.ref
-          }
-        } else if (upd.createComponent) {
-          await createMissingComponent(issue.component)
-        }
-      }
-
-      issueToUpdate.set(issue._id, upd)
-    }
-
-    await moveIssueToSpace(client, docs, targetProject, issueToUpdate)
+    const updates = await prepareMoveComponents(
+      client,
+      toMove,
+      destination._id,
+      $componentStore.filter(() => true),
+      keepOriginalAttribytes,
+      componentToUpdate,
+      issueToUpdate
+    )
+    await moveIssueToSpace(client, docs, destination, updates)
     processing = false
     dispatch('close')
   }

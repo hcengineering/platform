@@ -36,6 +36,7 @@
           const component = componentToUpdate[i.component]
           if (
             component !== undefined &&
+            component.create !== true &&
             components.find((it) => it._id === component.ref)?.space !== targetProject._id
           ) {
             componentToUpdate[cur._id] = undefined
