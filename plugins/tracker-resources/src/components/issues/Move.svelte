@@ -19,6 +19,7 @@
   import { Component, Issue, Milestone, Project } from '@hcengineering/tracker'
   import ui, { Button, IconForward, Label, Spinner, Toggle, tooltip } from '@hcengineering/ui'
   import view from '@hcengineering/view'
+  import task from '@hcengineering/task'
   import { createEventDispatcher } from 'svelte'
   import { componentStore } from '../../component'
   import tracker from '../../plugin'
@@ -35,18 +36,10 @@
 
   const client = getClient()
   const dispatch = createEventDispatcher()
-  const hierarchy = client.getHierarchy()
 
   let targetProject: Project | undefined
   let originProject: Project | undefined
-  let space: Ref<Project>
-
-  $: {
-    const doc = docs[0]
-    if (space === undefined) {
-      space = doc.space
-    }
-  }
+  let space: Ref<Project> | undefined = undefined
 
   let processing = false
 
@@ -105,9 +98,11 @@
   let issueToUpdate = new Map<Ref<Issue>, IssueToUpdate>()
   let componentToUpdate: Record<Ref<Component>, ComponentToUpdate | undefined> = {}
 
-  $: targetSpaceQuery.query(tracker.class.Project, { _id: space }, (res) => {
-    ;[targetProject] = res
-  })
+  $: if (space !== undefined) {
+    targetSpaceQuery.query(tracker.class.Project, { _id: space }, (res) => {
+      ;[targetProject] = res
+    })
+  }
 
   $: originSpaceQuery.query(tracker.class.Project, { _id: docs[0].space }, (res) => {
     ;[originProject] = res
@@ -142,6 +137,7 @@
 
   let keepOriginalAttribytes: boolean = false
   let showManageAttributes: boolean = false
+  $: canMove = !loading && !processing && targetProject !== undefined && docs[0]?.space !== targetProject._id
   $: isManageAttributesAvailable = issueToUpdate.size > 0 && docs[0]?.space !== targetProject?._id
 
   function setOriginalAttributes () {
@@ -207,14 +203,18 @@
     }
   }
 
-  $: spaceQuery = originProject ? { type: originProject.type, archived: false } : { archived: false }
+  $: spaceQuery = {
+    ...(originProject !== undefined ? { type: originProject.type } : {}),
+    archived: false,
+    _id: { $ne: docs[0]?.space }
+  }
 </script>
 
 <Card
   label={showManageAttributes ? tracker.string.ManageAttributes : tracker.string.MoveIssues}
   okLabel={view.string.Move}
   okAction={moveAll}
-  canSave={docs[0]?.space !== targetProject?._id}
+  canSave={canMove}
   onCancel={() => dispatch('close')}
   backAction={() => {
     showManageAttributes = !showManageAttributes
@@ -252,32 +252,31 @@
 
   {#if !showManageAttributes}
     <div class="flex-between">
-      {#if targetProject !== undefined}
-        <SpaceSelector
-          _class={targetProject._class}
-          query={spaceQuery}
-          label={hierarchy.getClass(tracker.class.Project).label}
-          bind:space
-          kind={'regular'}
-          size={'large'}
-          component={ProjectPresenter}
-          defaultIcon={tracker.icon.Home}
-        />
-        <Button
-          label={tracker.string.ManageAttributes}
-          iconRight={IconForward}
-          kind={'ghost'}
-          size={'small'}
-          padding={'0 1rem'}
-          disabled={!isManageAttributesAvailable}
-          on:click={() => {
-            if (!isManageAttributesAvailable) {
-              return
-            }
-            showManageAttributes = !showManageAttributes
-          }}
-        />
-      {/if}
+      <SpaceSelector
+        _class={tracker.class.Project}
+        query={spaceQuery}
+        label={task.string.SelectProject}
+        autoSelect={false}
+        bind:space
+        kind={'regular'}
+        size={'large'}
+        component={ProjectPresenter}
+        defaultIcon={tracker.icon.Home}
+      />
+      <Button
+        label={tracker.string.ManageAttributes}
+        iconRight={IconForward}
+        kind={'ghost'}
+        size={'small'}
+        padding={'0 1rem'}
+        disabled={!isManageAttributesAvailable}
+        on:click={() => {
+          if (!isManageAttributesAvailable) {
+            return
+          }
+          showManageAttributes = !showManageAttributes
+        }}
+      />
     </div>
   {:else if loading}<Spinner />{/if}
 
