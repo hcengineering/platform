@@ -171,7 +171,14 @@ test.describe('Tracker issue tests', () => {
     }
     await prepareNewIssueWithOpenStep(page, moveIssue)
     await issuesDetailsPage.moreActionOnIssue('Move to project')
-    await issuesDetailsPage.fillMoveIssuesModal(secondProjectName, true)
+    const moveDialog = page.locator('form[id="tracker:string:MoveIssues"]')
+    await issuesDetailsPage.buttonSpaceSelectorMoveIssuesModal().click()
+    await issuesDetailsPage.selectMenuItem(page, secondProjectName)
+    await expect(moveDialog.locator('.antiCard-block, .antiCard-blocks')).toHaveCount(0)
+    await expect(moveDialog.getByRole('button', { name: 'Manage attributes', exact: true })).toBeDisabled()
+    await issuesDetailsPage.buttonKeepOriginalMoveIssuesModal().click()
+    await expect(issuesDetailsPage.inputKeepOriginalMoveIssuesModal()).toBeChecked()
+    await issuesDetailsPage.buttonMoveIssuesModal().click()
     await trackerNavigationMenuPage.openIssuesForProject(secondProjectName)
     await issuesPage.openIssueByName(moveIssue.title)
     await issuesDetailsPage.checkIssue({
